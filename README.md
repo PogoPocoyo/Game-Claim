@@ -8,4 +8,4 @@ Download GameClaim-unsigned.ipa from a successful **Build Game Claim for iPhone*
 The preview starts with Epic alone, list-only mode on, and scheduled checks off. This does not bypass authentication, CAPTCHAs, or checkout checks. Scheduled checks while Safari is suspended or the phone is locked are not reliable. Third-party store compatibility and a live claim on an iPhone remain unverified.
 
 ## Build
-Run the manual GitHub Actions workflow. Build artifacts are private and no signing credentials are used. The job uses the pinned SHA in UPSTREAM-COMMIT.txt plus safari-port.patch. For a local macOS build, use the same source preparation and use bash package-ios.sh with the built resources copied to extension/.
+Run the manual GitHub Actions workflow. Build artifacts are attached to the public workflow run for 14 days. The build does not use signing credentials. The job uses the pinned SHA in UPSTREAM-COMMIT.txt plus safari-port.patch. For a local macOS build, use the same source preparation and use bash package-ios.sh with the built resources copied to extension/.
