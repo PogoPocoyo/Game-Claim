@@ -1,0 +1,45 @@
+name: Build Game Claim for iPhone
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build and test pinned Safari source
+        shell: bash
+        run: |
+          set -euo pipefail
+          wanted="$(cat UPSTREAM-COMMIT.txt)"
+          [[ "$wanted" =~ ^[a-f0-9]{40}$ ]]
+          git init upstream
+          git -C upstream fetch --depth=1 https://github.com/spin311/epic-free-games-claim.git "$wanted"
+          git -C upstream checkout --detach FETCH_HEAD
+          test "$(git -C upstream rev-parse HEAD)" = "$wanted"
+          git -C upstream apply "$PWD/safari-port.patch"
+          cd upstream/wxt-dev-wxt
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build:safari
+          npm run compile
+          npm test
+          cp -R dist/safari-mv3 ../../extension
+      - name: Package unsigned iPhone app
+        run: bash package-ios.sh
+      - name: Verify IPA includes Safari extension
+        shell: bash
+        run: |
+          unzip -t GameClaim-unsigned.ipa
+          unzip -Z1 GameClaim-unsigned.ipa | grep -E 'Payload/[^/]+\.app/PlugIns/[^/]+\.appex/.*/?manifest\.json$|Payload/[^/]+\.app/PlugIns/[^/]+\.appex/manifest\.json$'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GameClaim-unsigned
+          path: GameClaim-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
