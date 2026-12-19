@@ -13,6 +13,18 @@ xcrun "$tool" "$PWD/extension" --project-location "$work/project" --app-name "$n
   --bundle-identifier "$bundle" --swift --ios-only --copy-resources --no-open --no-prompt
 project="$(find "$work/project" -type d -name '*.xcodeproj' -print -quit)"
 test -n "$project"
+# Keep the packager-generated host identifier aligned with the extension.
+python3 - "$project/project.pbxproj" "$bundle" "$name" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+path, bundle, name = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+project = path.read_text()
+generated_host = bundle.rsplit('.', 1)[0] + '.' + name.replace(' ', '-')
+project = re.sub(r'(PRODUCT_BUNDLE_IDENTIFIER\s*=\s*)"?' + re.escape(generated_host) + r'"?(\s*;)', lambda m: m[1] + '"' + bundle + '"' + m[2], project)
+path.write_text(project)
+PY
 scheme="$(xcodebuild -list -json -project "$project" | python3 -c '
 import json, sys
 name = sys.argv[1]
